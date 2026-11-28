@@ -62,14 +62,14 @@ const Home = () => {
   const loading = productsLoading || categoriesLoading || reviewsLoading;
   const heroSlides = HERO_BANNERS;
 
-  /** Up to 3 newest products per category for What's New / New Arrival */
+  /** Up to 4 newest products per category for What's New / New Arrival */
   const newArrivalByCategory = (() => {
     const byCat = new Map();
     (allProducts || []).forEach((p) => {
       const cat = String(p.category || 'Other').trim() || 'Other';
       if (!byCat.has(cat)) byCat.set(cat, []);
       const list = byCat.get(cat);
-      if (list.length < 3) list.push(p);
+      if (list.length < 4) list.push(p);
     });
     return Array.from(byCat.entries())
       .map(([name, products]) => ({ name, products }))
@@ -340,7 +340,7 @@ const Home = () => {
                 What&apos;s New
               </h2>
               <p className="mt-2 text-sm text-neutral-500">
-                Fresh picks — 3 from every category
+                Fresh picks — 4 from every category
               </p>
             </div>
 
@@ -361,7 +361,7 @@ const Home = () => {
                         View all <ArrowRight size={12} />
                       </Link>
                     </div>
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
                       {products.map((p) => {
                         const discountPercent = getDiscountPercent(p);
                         const price = Number(p.price || 0);

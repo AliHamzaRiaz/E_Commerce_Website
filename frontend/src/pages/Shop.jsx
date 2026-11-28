@@ -18,68 +18,59 @@ const getColorImage = (product, color) => {
   return imgs || null;
 };
 
-const getProductColors = (product) => {
-  const fromList = Array.isArray(product?.colors) ? product.colors.filter(Boolean) : [];
-  const fromImages = product?.colorImages ? Object.keys(product.colorImages).filter(Boolean) : [];
-  const seen = new Set();
-  const out = [];
-  [...fromList, ...fromImages].forEach((c) => {
-    const key = String(c).trim().toLowerCase();
-    if (!key || seen.has(key)) return;
-    seen.add(key);
-    out.push(c);
-  });
-  return out;
+const isWatchesProduct = (product) => {
+  const blob = `${product?.category || ''} ${product?.type || ''} ${product?.name || ''}`.toLowerCase();
+  return blob.includes('watch') || blob.includes('rolex');
 };
 
-const guessSwatchColor = (name) => {
-  const n = String(name || '').toLowerCase();
-  const map = [
-    ['black', '#111111'],
-    ['white', '#f5f5f5'],
-    ['off-white', '#f3efe6'],
-    ['ivory', '#fffff0'],
-    ['beige', '#d8c3a5'],
-    ['cream', '#fffdd0'],
-    ['brown', '#6b3e26'],
-    ['mocha', '#6f4e37'],
-    ['tan', '#d2b48c'],
-    ['navy', '#1b2a4a'],
-    ['blue', '#2f5aa8'],
-    ['red', '#b91c1c'],
-    ['maroon', '#7f1d1d'],
-    ['green', '#166534'],
-    ['olive', '#6b8e23'],
-    ['grey', '#9ca3af'],
-    ['gray', '#9ca3af'],
-    ['pink', '#ec4899'],
-    ['purple', '#7c3aed'],
-    ['orange', '#ea580c'],
-    ['yellow', '#eab308'],
-    ['gold', '#c5a059'],
-    ['silver', '#c0c0c0'],
-    ['khaki', '#c3b091'],
-  ];
-  for (const [key, hex] of map) {
-    if (n.includes(key)) return hex;
-  }
-  return '#d4d4d4';
+/** Unique color → product photo pairs (no swatches, no duplicate images) */
+const getColorProductVariants = (product) => {
+  if (isWatchesProduct(product)) return [];
+
+  const colorImagesObj =
+    product?.colorImages && typeof product.colorImages === 'object' ? product.colorImages : {};
+  const fromList = Array.isArray(product?.colors) ? product.colors.filter(Boolean) : [];
+  const fromImages = Object.keys(colorImagesObj).filter(Boolean);
+  const colorNames = [];
+  const seenNames = new Set();
+  [...fromList, ...fromImages].forEach((c) => {
+    const key = String(c).trim().toLowerCase();
+    if (!key || seenNames.has(key)) return;
+    seenNames.add(key);
+    colorNames.push(c);
+  });
+
+  const variants = [];
+  const seenImages = new Set();
+  colorNames.forEach((color) => {
+    const image = getColorImage(product, color);
+    if (!image) return;
+    const imgKey = String(image).trim().toLowerCase();
+    if (seenImages.has(imgKey)) return;
+    seenImages.add(imgKey);
+    variants.push({ color, image });
+  });
+
+  return variants;
 };
 
 const ProductCard = ({ product, addToCart }) => {
-  const colors = getProductColors(product);
+  const colorVariants = getColorProductVariants(product);
   const sizes = Array.isArray(product.sizes) && product.sizes.length ? product.sizes : ['One Size'];
-  const [activeColor, setActiveColor] = useState(colors[0] || 'Default');
+  const [activeColor, setActiveColor] = useState(
+    colorVariants[0]?.color || (Array.isArray(product.colors) && product.colors[0]) || 'Default'
+  );
   const [displayImage, setDisplayImage] = useState(
-    () => getColorImage(product, colors[0]) || product.image
+    () => colorVariants[0]?.image || product.image
   );
   const discount = getDiscountPercent(product);
   const rating = getDisplayRating(product.id);
   const isNew = String(product.discount || '').toLowerCase().includes('new') || discount >= 40;
+  const showColorPics = colorVariants.length > 1;
 
-  const selectColor = (color) => {
-    setActiveColor(color);
-    setDisplayImage(getColorImage(product, color) || product.image);
+  const selectColor = (variant) => {
+    setActiveColor(variant.color);
+    setDisplayImage(variant.image || product.image);
   };
 
   const quickBuy = () => {
@@ -124,37 +115,33 @@ const ProductCard = ({ product, addToCart }) => {
           </p>
         </div>
 
-        {colors.length > 0 ? (
+        {showColorPics ? (
           <div className="flex gap-1.5 overflow-x-auto pb-0.5 max-w-full" role="listbox" aria-label="Product colors">
-            {colors.map((c) => {
-              const photo = getColorImage(product, c);
+            {colorVariants.map((variant) => {
               const selected =
-                String(activeColor).toLowerCase() === String(c).toLowerCase();
+                String(activeColor).toLowerCase() === String(variant.color).toLowerCase();
               return (
                 <button
-                  key={c}
+                  key={variant.color}
                   type="button"
                   role="option"
                   aria-selected={selected}
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    selectColor(c);
+                    selectColor(variant);
                   }}
                   className={`w-10 h-10 rounded-md overflow-hidden border-2 shrink-0 ${
                     selected ? 'border-black' : 'border-neutral-200'
                   }`}
-                  title={c}
-                  aria-label={`Show ${c}`}
+                  title={variant.color}
+                  aria-label={`Show ${variant.color}`}
                 >
-                  {photo ? (
-                    <img src={photo} alt={c} className="w-full h-full object-cover" />
-                  ) : (
-                    <span
-                      className="block w-full h-full border border-black/10"
-                      style={{ backgroundColor: guessSwatchColor(c) }}
-                    />
-                  )}
+                  <img
+                    src={variant.image}
+                    alt={variant.color}
+                    className="w-full h-full object-cover"
+                  />
                 </button>
               );
             })}
