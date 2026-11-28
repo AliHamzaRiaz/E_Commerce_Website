@@ -296,6 +296,24 @@ const mergeSeedProducts = async (products) => {
   }
 };
 
+/** First image per color only — enough for shop cards without heavy galleries */
+const buildColorPreviews = (row) => {
+  let raw = row.color_images || row.color_Images || row.COLOR_IMAGES || row.colorimages;
+  if (!raw) return {};
+  try {
+    raw = typeof raw === 'string' ? JSON.parse(raw) : raw;
+  } catch {
+    return {};
+  }
+  if (!raw || typeof raw !== 'object') return {};
+  const previews = {};
+  Object.entries(raw).forEach(([key, val]) => {
+    const first = Array.isArray(val) ? val.find(Boolean) : val;
+    if (first) previews[key] = [first];
+  });
+  return previews;
+};
+
 const rowToLightweightProduct = (row) => {
   if (!row) return null;
   const description = String(row.description || '');
@@ -313,7 +331,7 @@ const rowToLightweightProduct = (row) => {
     available: row.available === true || row.available === 'true' || row.available === 1 || row.available === null || row.available === undefined,
     stock: Number(row.stock || 0),
     type: row.type || '',
-    // Keep variations for Shop filters; omit heavy colorImages on list
+    colorImages: buildColorPreviews(row),
     variations: (() => {
       try {
         const raw = row.variations;
@@ -332,7 +350,7 @@ const listProducts = async (full = false) => {
   const sql = full
     ? `SELECT id, name, description, price, original_price, discount, category, colors, sizes, image, available, stock, color_images, variations, type, created_at
        FROM products ORDER BY created_at DESC, id DESC`
-    : `SELECT id, name, description, price, original_price, discount, category, colors, sizes, image, available, stock, variations, type, created_at
+    : `SELECT id, name, description, price, original_price, discount, category, colors, sizes, image, available, stock, color_images, variations, type, created_at
        FROM products ORDER BY created_at DESC, id DESC`;
   const { rows } = await p.query(sql);
   return rows.map(full ? rowToProduct : rowToLightweightProduct);

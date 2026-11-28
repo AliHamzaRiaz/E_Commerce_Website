@@ -39,6 +39,7 @@ const ProductDetail = () => {
   const [giftWrap, setGiftWrap] = useState(false);
 
   const [showReviewForm, setShowReviewForm] = useState(false);
+  const [reviewerName, setReviewerName] = useState('');
   const [newRating, setNewRating] = useState(5);
   const [newComment, setNewComment] = useState('');
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
@@ -63,18 +64,24 @@ const ProductDetail = () => {
 
   const submitReview = async (e) => {
     e.preventDefault();
+    const name = String(reviewerName || '').trim();
+    if (!name) {
+      toast.error('Please enter your name');
+      return;
+    }
     if (!newComment.trim() || isSubmittingReview) return;
     setIsSubmittingReview(true);
     try {
       const res = await apiClient.post('/api/reviews', {
         productId: String(id),
-        userName: 'Verified customer',
+        userName: name,
         rating: newRating,
         comment: newComment.trim(),
       });
       setReviews([res.data, ...reviews]);
       setNewComment('');
       setNewRating(5);
+      setReviewerName('');
       setShowReviewForm(false);
       mutate('/api/reviews');
       toast.success('Thank you for your feedback!');
@@ -545,7 +552,9 @@ const ProductDetail = () => {
                 <div key={review.id} className="border border-neutral-100 rounded-xl p-5">
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-neutral-700">Verified customer</span>
+                      <span className="text-sm font-bold text-neutral-700">
+                        {review.userName || 'Customer'}
+                      </span>
                       <CheckCircle2 size={12} className="text-emerald-500" aria-hidden="true" />
                     </div>
                     <div className="flex gap-0.5" aria-label={`${review.rating} out of 5 stars`}>
@@ -597,6 +606,15 @@ const ProductDetail = () => {
                   </button>
                 ))}
               </div>
+              <input
+                type="text"
+                required
+                value={reviewerName}
+                onChange={(e) => setReviewerName(e.target.value)}
+                placeholder="Your name (e.g. Ayesha, Hassan)"
+                maxLength={80}
+                className="w-full border border-neutral-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-black"
+              />
               <textarea
                 required
                 value={newComment}

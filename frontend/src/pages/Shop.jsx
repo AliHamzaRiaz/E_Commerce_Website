@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Filter, Star, X } from 'lucide-react';
+import { Filter, Star, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useProducts } from '../hooks/useProducts';
 import { useCategories } from '../hooks/useCategories';
@@ -8,28 +8,79 @@ import { getDiscountPercent, getDisplayRating } from '../utils/pricing';
 import toast from 'react-hot-toast';
 
 const getColorImage = (product, color) => {
-  const colorKey = product.colorImages
-    ? Object.keys(product.colorImages).find(
-        (k) => k.trim().toLowerCase() === String(color || '').trim().toLowerCase()
-      )
-    : null;
-  if (colorKey && product.colorImages[colorKey]) {
-    const imgs = product.colorImages[colorKey];
-    return Array.isArray(imgs) ? imgs[0] : imgs;
+  const colorImagesObj = product?.colorImages || {};
+  const colorKey = Object.keys(colorImagesObj).find(
+    (k) => k.trim().toLowerCase() === String(color || '').trim().toLowerCase()
+  );
+  if (!colorKey) return null;
+  const imgs = colorImagesObj[colorKey];
+  if (Array.isArray(imgs)) return imgs.find(Boolean) || null;
+  return imgs || null;
+};
+
+const getProductColors = (product) => {
+  const fromList = Array.isArray(product?.colors) ? product.colors.filter(Boolean) : [];
+  const fromImages = product?.colorImages ? Object.keys(product.colorImages).filter(Boolean) : [];
+  const seen = new Set();
+  const out = [];
+  [...fromList, ...fromImages].forEach((c) => {
+    const key = String(c).trim().toLowerCase();
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    out.push(c);
+  });
+  return out;
+};
+
+const guessSwatchColor = (name) => {
+  const n = String(name || '').toLowerCase();
+  const map = [
+    ['black', '#111111'],
+    ['white', '#f5f5f5'],
+    ['off-white', '#f3efe6'],
+    ['ivory', '#fffff0'],
+    ['beige', '#d8c3a5'],
+    ['cream', '#fffdd0'],
+    ['brown', '#6b3e26'],
+    ['mocha', '#6f4e37'],
+    ['tan', '#d2b48c'],
+    ['navy', '#1b2a4a'],
+    ['blue', '#2f5aa8'],
+    ['red', '#b91c1c'],
+    ['maroon', '#7f1d1d'],
+    ['green', '#166534'],
+    ['olive', '#6b8e23'],
+    ['grey', '#9ca3af'],
+    ['gray', '#9ca3af'],
+    ['pink', '#ec4899'],
+    ['purple', '#7c3aed'],
+    ['orange', '#ea580c'],
+    ['yellow', '#eab308'],
+    ['gold', '#c5a059'],
+    ['silver', '#c0c0c0'],
+    ['khaki', '#c3b091'],
+  ];
+  for (const [key, hex] of map) {
+    if (n.includes(key)) return hex;
   }
-  return product.image;
+  return '#d4d4d4';
 };
 
 const ProductCard = ({ product, addToCart }) => {
-  const colors = Array.isArray(product.colors) && product.colors.length ? product.colors : ['Default'];
+  const colors = getProductColors(product);
   const sizes = Array.isArray(product.sizes) && product.sizes.length ? product.sizes : ['One Size'];
-  const [activeColor, setActiveColor] = useState(colors[0]);
-  const [variantStart, setVariantStart] = useState(0);
+  const [activeColor, setActiveColor] = useState(colors[0] || 'Default');
+  const [displayImage, setDisplayImage] = useState(
+    () => getColorImage(product, colors[0]) || product.image
+  );
   const discount = getDiscountPercent(product);
   const rating = getDisplayRating(product.id);
   const isNew = String(product.discount || '').toLowerCase().includes('new') || discount >= 40;
-  const displayImage = getColorImage(product, activeColor);
-  const visibleColors = colors.slice(variantStart, variantStart + 4);
+
+  const selectColor = (color) => {
+    setActiveColor(color);
+    setDisplayImage(getColorImage(product, color) || product.image);
+  };
 
   const quickBuy = () => {
     addToCart(product, activeColor, sizes[0], 1, displayImage);
@@ -73,43 +124,40 @@ const ProductCard = ({ product, addToCart }) => {
           </p>
         </div>
 
-        {colors.length > 1 ? (
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              disabled={variantStart <= 0}
-              onClick={() => setVariantStart((v) => Math.max(0, v - 1))}
-              className="p-1 text-neutral-400 disabled:opacity-30"
-              aria-label="Previous variants"
-            >
-              <ChevronLeft size={14} />
-            </button>
-            <div className="flex gap-1.5 overflow-hidden">
-              {visibleColors.map((c) => (
+        {colors.length > 0 ? (
+          <div className="flex gap-1.5 overflow-x-auto pb-0.5 max-w-full" role="listbox" aria-label="Product colors">
+            {colors.map((c) => {
+              const photo = getColorImage(product, c);
+              const selected =
+                String(activeColor).toLowerCase() === String(c).toLowerCase();
+              return (
                 <button
                   key={c}
                   type="button"
-                  onClick={() => setActiveColor(c)}
-                  className={`w-9 h-9 rounded-md overflow-hidden border ${
-                    String(activeColor).toLowerCase() === String(c).toLowerCase()
-                      ? 'border-black'
-                      : 'border-neutral-200'
+                  role="option"
+                  aria-selected={selected}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    selectColor(c);
+                  }}
+                  className={`w-10 h-10 rounded-md overflow-hidden border-2 shrink-0 ${
+                    selected ? 'border-black' : 'border-neutral-200'
                   }`}
                   title={c}
+                  aria-label={`Show ${c}`}
                 >
-                  <img src={getColorImage(product, c)} alt={c} className="w-full h-full object-cover" />
+                  {photo ? (
+                    <img src={photo} alt={c} className="w-full h-full object-cover" />
+                  ) : (
+                    <span
+                      className="block w-full h-full border border-black/10"
+                      style={{ backgroundColor: guessSwatchColor(c) }}
+                    />
+                  )}
                 </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              disabled={variantStart + 4 >= colors.length}
-              onClick={() => setVariantStart((v) => Math.min(colors.length - 4, v + 1))}
-              className="p-1 text-neutral-400 disabled:opacity-30"
-              aria-label="Next variants"
-            >
-              <ChevronRight size={14} />
-            </button>
+              );
+            })}
           </div>
         ) : null}
 

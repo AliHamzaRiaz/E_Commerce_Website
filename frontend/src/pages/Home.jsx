@@ -60,8 +60,21 @@ const Home = () => {
   const [currentReviewIndex, setCurrentReviewIndex] = useState(0);
 
   const loading = productsLoading || categoriesLoading || reviewsLoading;
-  const featuredProducts = allProducts.slice(0, 8);
   const heroSlides = HERO_BANNERS;
+
+  /** Up to 3 newest products per category for What's New / New Arrival */
+  const newArrivalByCategory = (() => {
+    const byCat = new Map();
+    (allProducts || []).forEach((p) => {
+      const cat = String(p.category || 'Other').trim() || 'Other';
+      if (!byCat.has(cat)) byCat.set(cat, []);
+      const list = byCat.get(cat);
+      if (list.length < 3) list.push(p);
+    });
+    return Array.from(byCat.entries())
+      .map(([name, products]) => ({ name, products }))
+      .filter((g) => g.products.length > 0);
+  })();
 
   const getCategoryImage = (category, fallback) => {
     if (!allProducts || allProducts.length === 0) return fallback;
@@ -300,46 +313,99 @@ const Home = () => {
         </div>
       </section>
 
-      {/* What's New */}
-      <section className="max-w-[1800px] mx-auto px-6 sm:px-10 lg:px-14 py-16">
-        <div className="text-center mb-12">
-          <h2 className="text-2xl font-serif text-[#1a1a1a] uppercase tracking-widest">What&apos;s New</h2>
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-6">
-          {featuredProducts.slice(0, 5).map((p) => {
-            const discountPercent = getDiscountPercent(p);
-            const price = Number(p.price || 0);
-            const originalPrice = Number(p.originalPrice || 0);
-            const hasCompareAt = originalPrice > price;
-            return (
-              <Link key={p.id} to={`/product/${p.id}`} className="group relative">
-                {discountPercent > 0 ? (
-                  <div className="absolute top-3 left-3 bg-[#e72e2e] text-white text-xs font-bold px-3 py-1 uppercase z-10">
-                    -{discountPercent}%
+      {/* What's New / New Arrival — 3 products per category */}
+      <section
+        id="new-arrival"
+        className="max-w-[1800px] mx-auto px-6 sm:px-10 lg:px-14 py-16"
+      >
+        <div className="flex gap-6 lg:gap-10 items-stretch">
+          <aside
+            className="hidden md:flex shrink-0 w-12 lg:w-14 items-center justify-center border-r border-[#c5a059]/35"
+            aria-hidden="true"
+          >
+            <span
+              className="text-[#c5a059] text-[11px] lg:text-xs font-bold uppercase tracking-[0.55em] whitespace-nowrap"
+              style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
+            >
+              New Arrival
+            </span>
+          </aside>
+
+          <div className="flex-1 min-w-0">
+            <div className="mb-10 md:mb-12">
+              <p className="md:hidden text-[#c5a059] text-[10px] font-bold uppercase tracking-[0.4em] mb-2">
+                New Arrival
+              </p>
+              <h2 className="text-2xl font-serif text-[#1a1a1a] uppercase tracking-widest">
+                What&apos;s New
+              </h2>
+              <p className="mt-2 text-sm text-neutral-500">
+                Fresh picks — 3 from every category
+              </p>
+            </div>
+
+            {newArrivalByCategory.length === 0 ? (
+              <p className="text-sm text-neutral-400 italic">No products yet.</p>
+            ) : (
+              <div className="space-y-14">
+                {newArrivalByCategory.map(({ name, products }) => (
+                  <div key={name}>
+                    <div className="flex items-end justify-between gap-4 mb-5">
+                      <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-[#1a1a1a]">
+                        {name}
+                      </h3>
+                      <Link
+                        to={`/shop?category=${encodeURIComponent(name)}`}
+                        className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#c5a059] hover:text-[#1a1a1a] inline-flex items-center gap-1 shrink-0"
+                      >
+                        View all <ArrowRight size={12} />
+                      </Link>
+                    </div>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6">
+                      {products.map((p) => {
+                        const discountPercent = getDiscountPercent(p);
+                        const price = Number(p.price || 0);
+                        const originalPrice = Number(p.originalPrice || 0);
+                        const hasCompareAt = originalPrice > price;
+                        return (
+                          <Link key={p.id} to={`/product/${p.id}`} className="group relative">
+                            {discountPercent > 0 ? (
+                              <div className="absolute top-3 left-3 bg-[#e72e2e] text-white text-xs font-bold px-3 py-1 uppercase z-10">
+                                -{discountPercent}%
+                              </div>
+                            ) : null}
+                            <div className="aspect-[3/4] overflow-hidden bg-neutral-50">
+                              <img
+                                src={p.image}
+                                alt={p.name}
+                                loading="lazy"
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                              />
+                            </div>
+                            <div className="mt-4 text-center">
+                              <h4 className="text-sm font-medium text-[#1a1a1a] line-clamp-2">
+                                {p.name}
+                              </h4>
+                              <div className="mt-1 flex items-center justify-center gap-2">
+                                {hasCompareAt ? (
+                                  <span className="text-xs text-neutral-400 line-through">
+                                    Rs {originalPrice.toLocaleString()}
+                                  </span>
+                                ) : null}
+                                <p className="text-[#c5a059] font-bold">
+                                  Rs {price.toLocaleString()}
+                                </p>
+                              </div>
+                            </div>
+                          </Link>
+                        );
+                      })}
+                    </div>
                   </div>
-                ) : null}
-                <div className="aspect-[3/4] overflow-hidden bg-white">
-                  <img
-                    src={p.image}
-                    alt={p.name}
-                    loading="lazy"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                </div>
-                <div className="mt-4 text-center">
-                  <h3 className="text-sm font-medium text-[#1a1a1a]">{p.name}</h3>
-                  <div className="mt-1 flex items-center justify-center gap-2">
-                    {hasCompareAt ? (
-                      <span className="text-xs text-neutral-400 line-through">
-                        Rs {originalPrice.toLocaleString()}
-                      </span>
-                    ) : null}
-                    <p className="text-[#c5a059] font-bold">Rs {price.toLocaleString()}</p>
-                  </div>
-                </div>
-              </Link>
-            );
-          })}
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </section>
 
@@ -398,7 +464,9 @@ const Home = () => {
                             ))}
                           </div>
                           <p className="text-[#333] mb-6">{currentReview?.comment || 'Great product!'}</p>
-                          <p className="text-sm font-medium text-[#1a1a1a]/60">Verified customer</p>
+                          <p className="text-sm font-medium text-[#1a1a1a]/60">
+                            {currentReview?.userName || 'Customer'}
+                          </p>
                         </div>
                       );
                     })}

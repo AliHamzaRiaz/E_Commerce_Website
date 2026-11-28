@@ -32,7 +32,7 @@ const Navbar = ({ onCartClick }) => {
     { name: 'Winter', path: '/shop?category=Winter%20Collection' },
     { name: 'Watches', path: '/shop?category=Watches' },
     { name: 'Best Sellers', path: '/shop' },
-    { name: 'New Arrival', path: '/shop' },
+    { name: 'New Arrival', path: '/#new-arrival' },
     { name: 'Shop', path: '/shop', hasDropdown: true },
     { name: 'About', path: '/about' },
     { name: 'Contact', path: '/contact' },
