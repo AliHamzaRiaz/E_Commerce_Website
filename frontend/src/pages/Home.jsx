@@ -6,6 +6,7 @@ import { useProducts } from '../hooks/useProducts';
 import { useCategories } from '../hooks/useCategories';
 import { useReviews } from '../hooks/useReviews';
 import { getDiscountPercent } from '../utils/pricing';
+import { safeImageSrc } from '../utils/images';
 
 const HERO_BANNERS = [
   {
@@ -313,7 +314,7 @@ const Home = () => {
         </div>
       </section>
 
-      {/* What's New / New Arrival — 3 products per category */}
+      {/* What's New / New Arrival — 4 products per category */}
       <section
         id="new-arrival"
         className="max-w-[1800px] mx-auto px-6 sm:px-10 lg:px-14 py-16"
@@ -339,9 +340,6 @@ const Home = () => {
               <h2 className="text-2xl font-serif text-[#1a1a1a] uppercase tracking-widest">
                 What&apos;s New
               </h2>
-              <p className="mt-2 text-sm text-neutral-500">
-                Fresh picks — 4 from every category
-              </p>
             </div>
 
             {newArrivalByCategory.length === 0 ? (
@@ -361,7 +359,7 @@ const Home = () => {
                         View all <ArrowRight size={12} />
                       </Link>
                     </div>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
                       {products.map((p) => {
                         const discountPercent = getDiscountPercent(p);
                         const price = Number(p.price || 0);
@@ -376,7 +374,7 @@ const Home = () => {
                             ) : null}
                             <div className="aspect-[3/4] overflow-hidden bg-neutral-50">
                               <img
-                                src={p.image}
+                                src={safeImageSrc(p.image)}
                                 alt={p.name}
                                 loading="lazy"
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"

@@ -26,7 +26,13 @@ const saveBase64Image = async (base64Data, productId, pathKey = '') => {
   else if (mimeType === 'image/gif') extension = 'gif';
   else if (mimeType === 'image/webp') extension = 'webp';
 
-  const fileName = `${productId}-${pathKey}-${Date.now()}.${extension}`;
+  // Keep filenames URL-safe (no [ ] spaces) so images load on all browsers
+  const safeKey = String(pathKey || 'img')
+    .replace(/[^a-zA-Z0-9._-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 80) || 'img';
+  const fileName = `${productId}-${safeKey}-${Date.now()}.${extension}`;
   const filePath = path.join(uploadsDir, fileName);
   await fs.writeFile(filePath, Buffer.from(data, 'base64'));
 

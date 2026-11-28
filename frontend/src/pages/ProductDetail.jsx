@@ -23,6 +23,7 @@ import toast from 'react-hot-toast';
 import { mutate } from 'swr';
 import SaleCountdown from '../components/SaleCountdown';
 import { getDiscountPercent } from '../utils/pricing';
+import { safeImageSrc } from '../utils/images';
 
 const ProductDetail = () => {
   const { id } = useParams();
@@ -254,16 +255,16 @@ const ProductDetail = () => {
                       aria-label={`View image ${idx + 1}`}
                       aria-pressed={active}
                     >
-                      <img src={img} alt="" className="w-full h-full object-cover" />
+                      <img src={safeImageSrc(img)} alt="" className="w-full h-full object-cover" />
                     </button>
                   );
                 })}
               </div>
             ) : null}
 
-            <div className="relative flex-1 aspect-square rounded-xl overflow-hidden bg-neutral-50 border border-neutral-100 group">
+            <div className="relative flex-1 aspect-square max-h-[70vh] lg:max-h-[640px] rounded-xl overflow-hidden bg-neutral-50 border border-neutral-100 group">
               <img
-                src={activeImage}
+                src={safeImageSrc(activeImage)}
                 alt={product.name}
                 className="w-full h-full object-cover"
               />
@@ -312,7 +313,7 @@ const ProductDetail = () => {
                         }`}
                         aria-label={`View image ${idx + 1}`}
                       >
-                        <img src={img} alt="" className="w-full h-full object-cover" />
+                        <img src={safeImageSrc(img)} alt="" className="w-full h-full object-cover" />
                       </button>
                     );
                   })}
@@ -415,7 +416,7 @@ const ProductDetail = () => {
                         }`}
                         title={item.color}
                       >
-                        <img src={item.img} alt={item.color} className="w-full h-full object-cover" />
+                        <img src={safeImageSrc(item.img)} alt={item.color} className="w-full h-full object-cover" />
                       </button>
                     )
                   )}
@@ -665,7 +666,7 @@ const ProductDetail = () => {
             </>
           ) : null}
           <img
-            src={activeImage}
+            src={safeImageSrc(activeImage)}
             alt={product.name}
             className="max-h-[90vh] max-w-[90vw] object-contain"
           />

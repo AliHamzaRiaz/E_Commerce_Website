@@ -5,6 +5,7 @@ import { useCart } from '../context/CartContext';
 import { useProducts } from '../hooks/useProducts';
 import { useCategories } from '../hooks/useCategories';
 import { getDiscountPercent, getDisplayRating } from '../utils/pricing';
+import { safeImageSrc } from '../utils/images';
 import toast from 'react-hot-toast';
 
 const getColorImage = (product, color) => {
@@ -82,7 +83,7 @@ const ProductCard = ({ product, addToCart }) => {
     <div className="group bg-white border border-neutral-100 rounded-xl overflow-hidden flex flex-col h-full shadow-sm hover:shadow-md transition-shadow">
       <Link to={`/product/${product.id}`} className="relative block aspect-[4/5] bg-neutral-50 overflow-hidden">
         <img
-          src={displayImage}
+          src={safeImageSrc(displayImage)}
           alt={product.name}
           loading="lazy"
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
@@ -138,7 +139,7 @@ const ProductCard = ({ product, addToCart }) => {
                   aria-label={`Show ${variant.color}`}
                 >
                   <img
-                    src={variant.image}
+                    src={safeImageSrc(variant.image)}
                     alt={variant.color}
                     className="w-full h-full object-cover"
                   />
